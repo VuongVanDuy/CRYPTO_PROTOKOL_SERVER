@@ -1,0 +1,206 @@
+openapi: 3.0.3
+info:
+  title: Educational RSA CA Server
+  version: 1.0.0
+  description: Issue and verify simple RSA-signed certificates (JSON-based), for educational use.
+servers:
+  - url: /
+paths:
+  /health:
+    get:
+      summary: Health check
+      responses:
+        '200':
+          description: OK
+
+  /ca/public:
+    get:
+      summary: Get CA public key PEM
+      responses:
+        '200':
+          description: PEM text
+          content:
+            text/plain:
+              schema:
+                type: string
+        '404':
+          description: Not found
+
+  /cert/issue:
+    post:
+      summary: Issue certificate for subject public key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                subject:
+                  type: string
+                subject_public_encrypt_pem:
+                  type: string
+                subject_public_sign_pem:
+                  type: string
+                days:
+                  type: integer
+                  default: 365
+              required:
+                - subject
+                - subject_public_pem
+                - subject_public_sign_pem
+      responses:
+        '200':
+          description: Certificate issued
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  certificate_pem:
+                    type: string
+                  certificate_json:
+                    type: object
+                  serial:
+                    type: integer
+                  subject:
+                    type: string
+                  issuer:
+                    type: string
+                  not_before:
+                    type: integer
+                  not_after:
+                    type: integer
+        '400':
+          description: Bad request
+
+  /cert/verify:
+    post:
+      summary: Verify a certificate signature using CA public key
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                certificate_pem:
+                  type: string
+              required:
+                - certificate_pem
+      responses:
+        '200':
+          description: Verification result
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+        '400':
+          description: Invalid certificate
+
+  /cert/revoke:
+    post:
+      summary: Revoke a certificate by its serial number inside PEM
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                certificate_pem:
+                  type: string
+              required:
+                - certificate_pem
+      responses:
+        '200':
+          description: Revoked
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  revoked_serial:
+                    type: integer
+        '400':
+          description: Invalid certificate
+
+  /cert/decode:
+    post:
+      summary: Decode certificate PEM to JSON
+      description: Takes a PEM-formatted educational certificate and returns its decoded JSON.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                certificate_pem:
+                  type: string
+              required:
+                - certificate_pem
+            examples:
+              sample:
+                summary: Example request
+                value:
+                  certificate_pem: "-----BEGIN EDU CERTIFICATE-----\nBASE64...\n-----END EDU CERTIFICATE-----\n"
+      responses:
+        '200':
+          description: Decoded certificate JSON
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  certificate_json:
+                    type: object
+              examples:
+                ok:
+                  summary: Example success response
+                  value:
+                    ok: true
+                    certificate_json:
+                      tbs:
+                        version: 1
+                        algorithm: "RSA-PSS-SHA256"
+                        issuer: "Demo CA"
+                        serial: 42
+                        not_before: 1730000000
+                        not_after: 1760000000
+                        subject: "alice@example"
+                        subject_key:
+                          n: "abcdef..."   # hex modulus
+                          e: "10001"       # hex exponent
+                      signature:
+                        alg: "RSA-PSS-SHA256"
+                        value: "BASE64..."
+        '400':
+          description: Invalid PEM or decode error
+
+  /crl:
+    get:
+      summary: Get Certificate Revocation List
+      responses:
+        '200':
+          description: CRL JSON
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  ok:
+                    type: boolean
+                  crl:
+                    type: array
+                    items:
+                      type: integer

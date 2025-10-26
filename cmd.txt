@@ -1,0 +1,17 @@
+1) Khởi tạo CA: 
+python -m capkg.cli init-ca --name "Demo CA" --private ca_priv.pem --public ca_pub.pem
+
+
+2) Cấp chứng chỉ cho client
+python -m capkg.cli issue --name "Demo CA" --ca-private ca_priv.pem --subject "alice@example" --subject-public client_pub.pem --days 365 --output alice_cert.pem
+
+3) Xác minh chứng chỉ
+python -m capkg.cli verify --ca-public ca_pub.pem --certificate alice_cert.pem
+# In ra: OK / FAIL (exit code 0 / 2)
+
+4) Thu hồi chứng chỉ (demo CRL đơn giản)
+python -m capkg.cli revoke --name "Demo CA" --ca-private ca_priv.pem --certificate alice_cert.pem --crl crl.json
+# Ghi serial vào CRL JSON (chỉ minh hoạ; bạn có thể tự nạp và kiểm tra khi verify)
+
+5) Xem nội dung chứng chỉ
+python -m capkg.cli show --certificate alice_cert.pem
